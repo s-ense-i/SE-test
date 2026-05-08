@@ -15,6 +15,7 @@ public class AssetDTO {
     private String name;
     private String category;
     private AssetStatus status;
+    private Long managerId;
     private Long assignedUserId;
     private String assignedUserName;
     private String location;

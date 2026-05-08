@@ -70,7 +70,7 @@ public class AssetControllerTest {
 
     @Test
     void createAsset_ReturnsCreatedAsset() throws Exception {
-        when(assetService.createAsset(any(AssetRequestDTO.class))).thenReturn(testAssetDTO);
+        when(assetService.createAsset(any(AssetRequestDTO.class), any())).thenReturn(testAssetDTO);
 
         mockMvc.perform(post("/api/assets")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -82,7 +82,7 @@ public class AssetControllerTest {
     @Test
     void getAllAssets_ReturnsPage() throws Exception {
         Page<AssetDTO> page = new PageImpl<>(Collections.singletonList(testAssetDTO));
-        when(assetService.getAllAssets(any(), any(), any(), any(Pageable.class))).thenReturn(page);
+        when(assetService.getAllAssets(any(), any(), any(), any(), any(Pageable.class))).thenReturn(page);
 
         mockMvc.perform(get("/api/assets"))
                 .andExpect(status().isOk())

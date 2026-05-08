@@ -27,7 +27,7 @@ public class AssetServiceImpl implements AssetService {
 
     @Override
     @Transactional
-    public AssetDTO createAsset(AssetRequestDTO requestDTO) {
+    public AssetDTO createAsset(AssetRequestDTO requestDTO, Long managerId) {
         Asset asset = Asset.builder()
                 .name(requestDTO.getName())
                 .category(requestDTO.getCategory())
@@ -35,6 +35,7 @@ public class AssetServiceImpl implements AssetService {
                 .purchaseDate(requestDTO.getPurchaseDate())
                 .warrantyExpiry(requestDTO.getWarrantyExpiry())
                 .status(AssetStatus.AVAILABLE)
+                .managerId(managerId)
                 .build();
         asset = assetRepository.save(asset);
         return mapToDTO(asset);
@@ -65,7 +66,7 @@ public class AssetServiceImpl implements AssetService {
     }
 
     @Override
-    public Page<AssetDTO> getAllAssets(String category, String status, Long assignedUserId, Pageable pageable) {
+    public Page<AssetDTO> getAllAssets(String category, String status, Long assignedUserId, Long managerId, Pageable pageable) {
         Specification<Asset> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
             if (category != null && !category.isEmpty()) {
@@ -76,6 +77,9 @@ public class AssetServiceImpl implements AssetService {
             }
             if (assignedUserId != null) {
                 predicates.add(cb.equal(root.get("assignedUserId"), assignedUserId));
+            }
+            if (managerId != null) {
+                predicates.add(cb.equal(root.get("managerId"), managerId));
             }
             return cb.and(predicates.toArray(new Predicate[0]));
         };
@@ -190,6 +194,7 @@ public class AssetServiceImpl implements AssetService {
                 .name(asset.getName())
                 .category(asset.getCategory())
                 .status(asset.getStatus())
+                .managerId(asset.getManagerId())
                 .assignedUserId(asset.getAssignedUserId())
                 .assignedUserName(asset.getAssignedUserName())
                 .location(asset.getLocation())

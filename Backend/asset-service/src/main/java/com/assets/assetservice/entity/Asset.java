@@ -28,6 +28,8 @@ public class Asset {
     @Column(nullable = false)
     private AssetStatus status;
 
+    private Long managerId; // ID of the ASSET_MANAGER who owns this asset
+
     private Long assignedUserId;
     private String assignedUserName;
 

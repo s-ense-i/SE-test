@@ -9,10 +9,12 @@ import org.springframework.web.bind.annotation.RequestParam;
 @FeignClient(name = "asset-service")
 public interface AssetServiceClient {
 
-    @GetMapping("/api/assets/{id}")
+    // Use /internal/* endpoints — these bypass @PreAuthorize so no gateway
+    // auth headers are needed for service-to-service Feign calls.
+    @GetMapping("/api/internal/assets/{id}")
     AssetDTO getAssetById(@PathVariable("id") Long id);
 
-    @PutMapping("/api/assets/{id}/status")
+    @PutMapping("/api/internal/assets/{id}/status")
     AssetDTO updateAssetStatus(@PathVariable("id") Long id, @RequestParam("status") String status);
 
     class AssetDTO {

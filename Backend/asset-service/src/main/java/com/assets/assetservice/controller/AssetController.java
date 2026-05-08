@@ -25,22 +25,40 @@ public class AssetController {
 
     @PostMapping("/assets")
     @PreAuthorize("hasAnyRole('ADMIN', 'ASSET_MANAGER')")
-    public ResponseEntity<AssetDTO> createAsset(@Valid @RequestBody AssetRequestDTO requestDTO) {
-        return new ResponseEntity<>(assetService.createAsset(requestDTO), HttpStatus.CREATED);
+    public ResponseEntity<AssetDTO> createAsset(
+            @Valid @RequestBody AssetRequestDTO requestDTO,
+            @RequestHeader(value = "X-User-Id", required = false) String userIdHeader) {
+        Long managerId = parseId(userIdHeader);
+        return new ResponseEntity<>(assetService.createAsset(requestDTO, managerId), HttpStatus.CREATED);
     }
 
     @GetMapping("/assets")
-    @PreAuthorize("hasAnyRole('ADMIN', 'ASSET_MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'ASSET_MANAGER', 'EMPLOYEE')")
     public ResponseEntity<Page<AssetDTO>> getAllAssets(
             @RequestParam(name = "category", required = false) String category,
             @RequestParam(name = "status", required = false) String status,
             @RequestParam(name = "assignedUserId", required = false) Long assignedUserId,
+            @RequestHeader(value = "X-User-Id", required = false) String userIdHeader,
+            @RequestHeader(value = "X-User-Role", required = false) String userRole,
             @PageableDefault(size = 20) Pageable pageable) {
-        return ResponseEntity.ok(assetService.getAllAssets(category, status, assignedUserId, pageable));
+
+        Long userId = parseId(userIdHeader);
+        String normalizedRole = userRole == null ? "" : userRole.toUpperCase().replace("ROLE_", "");
+
+        if ("EMPLOYEE".equals(normalizedRole) && userId != null) {
+            // Employees only see assets assigned to them
+            return ResponseEntity.ok(assetService.getAllAssets(category, status, userId, null, pageable));
+        } else if ("ASSET_MANAGER".equals(normalizedRole) && userId != null) {
+            // Asset managers only see assets they created/manage
+            return ResponseEntity.ok(assetService.getAllAssets(category, status, assignedUserId, userId, pageable));
+        }
+
+        // ADMIN sees everything
+        return ResponseEntity.ok(assetService.getAllAssets(category, status, assignedUserId, null, pageable));
     }
 
     @GetMapping("/assets/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'ASSET_MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'ASSET_MANAGER', 'EMPLOYEE')")
     public ResponseEntity<AssetDTO> getAssetById(@PathVariable("id") Long id) {
         return ResponseEntity.ok(assetService.getAssetById(id));
     }
@@ -64,15 +82,31 @@ public class AssetController {
         return ResponseEntity.ok(assetService.updateAssetStatus(id, status));
     }
 
-    // Endpoint for internal Feign calls
+    // ── Internal endpoints for Feign calls (no auth headers from gateway) ──
+
     @GetMapping("/internal/assets")
     public ResponseEntity<List<AssetDTO>> getAllInternalAssets() {
-        return ResponseEntity.ok(assetService.getAllAssets(null, null, null, Pageable.unpaged()).getContent());
+        return ResponseEntity.ok(assetService.getAllAssets(null, null, null, null, Pageable.unpaged()).getContent());
+    }
+
+    @GetMapping("/internal/assets/{id}")
+    public ResponseEntity<AssetDTO> getAssetByIdInternal(@PathVariable("id") Long id) {
+        return ResponseEntity.ok(assetService.getAssetById(id));
+    }
+
+    @PutMapping("/internal/assets/{id}/status")
+    public ResponseEntity<AssetDTO> updateAssetStatusInternal(@PathVariable("id") Long id, @RequestParam("status") String status) {
+        return ResponseEntity.ok(assetService.updateAssetStatus(id, status));
     }
 
     @PostMapping("/assets/bulk-import")
     @PreAuthorize("hasAnyRole('ADMIN', 'ASSET_MANAGER')")
     public ResponseEntity<Map<String, Object>> bulkImportAssets(@RequestParam("file") org.springframework.web.multipart.MultipartFile file) {
         return ResponseEntity.ok(assetService.bulkImport(file));
+    }
+
+    private Long parseId(String header) {
+        if (header == null || header.isBlank()) return null;
+        try { return Long.parseLong(header.trim()); } catch (NumberFormatException e) { return null; }
     }
 }

@@ -36,7 +36,7 @@ public class UserController {
     }
 
     @GetMapping
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'ASSET_MANAGER')")
     public ResponseEntity<List<AuthServiceClient.UserDTO>> getAllUsers(@RequestParam(value = "role", required = false) String role) {
         List<AuthServiceClient.UserDTO> users = authServiceClient.getAllUsers();
         if (role != null) {

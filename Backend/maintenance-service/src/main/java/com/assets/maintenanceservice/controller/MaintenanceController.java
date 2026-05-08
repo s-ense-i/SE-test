@@ -46,10 +46,22 @@ public class MaintenanceController {
         return ResponseEntity.ok(maintenanceService.addNotes(id, notesDTO));
     }
 
+    /**
+     * GET /api/maintenance
+     * - ADMIN / ASSET_MANAGER / TECHNICIAN → all tickets
+     * - EMPLOYEE → only their own tickets (scoped by X-User-Id)
+     */
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'ASSET_MANAGER', 'TECHNICIAN')")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Page<MaintenanceTicketDTO>> getAllTickets(
+            @RequestHeader(value = "X-User-Id", required = false) Long userId,
+            @RequestHeader(value = "X-User-Role", required = false) String userRole,
             @PageableDefault(size = 20, sort = "createdAt") Pageable pageable) {
+
+        String role = userRole == null ? "" : userRole.toUpperCase().replace("ROLE_", "");
+        if ("EMPLOYEE".equals(role) && userId != null) {
+            return ResponseEntity.ok(maintenanceService.getMyTickets(userId, pageable));
+        }
         return ResponseEntity.ok(maintenanceService.getAllTickets(pageable));
     }
 

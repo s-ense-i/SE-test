@@ -18,16 +18,17 @@ export interface UpdateTicketRequest {
 
 const maintenanceService = {
   getAll: () =>
-    Promise.all([assetService.getAll(), api.get<PageResponse<BackendMaintenanceTicketDto>>('/maintenance')]).then(([assetsRes, ticketsRes]) => {
-      const assetLookup = new Map(assetsRes.data.map((asset) => [asset.id, asset]));
-      return {
-        ...ticketsRes,
-        data: (ticketsRes.data.content || []).map((ticket) => {
-          const asset = assetLookup.get(ticket.assetId);
-          return mapTicketDto(ticket, asset?.name || `Asset #${ticket.assetId}`, asset?.assetTag || `ASSET-${String(ticket.assetId).padStart(3, '0')}`, ticket.reportedByUserId ? `User ${ticket.reportedByUserId}` : 'System');
-        }),
-      };
-    }),
+    api.get<PageResponse<BackendMaintenanceTicketDto>>('/maintenance').then((ticketsRes) => ({
+      ...ticketsRes,
+      data: (ticketsRes.data.content || []).map((ticket) =>
+        mapTicketDto(
+          ticket,
+          `Asset #${ticket.assetId}`,
+          `ASSET-${String(ticket.assetId).padStart(3, '0')}`,
+          ticket.reportedByUserId ? `User ${ticket.reportedByUserId}` : 'System',
+        ),
+      ),
+    })),
 
   getById: (id: number) =>
     api.get<BackendMaintenanceTicketDto>(`/maintenance/${id}`).then((response) => ({

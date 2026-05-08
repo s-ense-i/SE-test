@@ -178,7 +178,7 @@ export default function LoginPage() {
               <div className="space-y-2">
                 <Label>Role</Label>
                 <div className="flex gap-2">
-                  {(['EMPLOYEE', 'ASSET_MANAGER', 'ADMIN'] as const).map(role => (
+                  {(['EMPLOYEE', 'ASSET_MANAGER'] as const).map(role => (
                     <button
                       key={role}
                       type="button"

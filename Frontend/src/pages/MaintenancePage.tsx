@@ -38,7 +38,7 @@ export default function MaintenancePage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [detailTicket, setDetailTicket] = useState<MaintenanceTicket | null>(null);
   const [noteText, setNoteText] = useState('');
-  const [form, setForm] = useState({ assetId: '', issueDescription: '', priority: 'MEDIUM' as TicketPriority });
+  const [form, setForm] = useState({ assetId: '', issueDescription: '', priority: 'MEDIUM' as TicketPriority, submitError: '' });
 
   // Employees see only their tickets
   const visibleTickets = isManager ? tickets : tickets.filter(t => t.reportedById === user?.id);
@@ -58,6 +58,7 @@ export default function MaintenancePage() {
   const handleCreate = () => {
     const asset = assets.find(a => a.id === Number(form.assetId));
     if (!asset || !user) return;
+    setForm(f => ({ ...f, submitError: '' }));
     maintenanceService.create({
       assetId: asset.id,
       issueDescription: form.issueDescription,
@@ -65,10 +66,11 @@ export default function MaintenancePage() {
     }).then((res) => {
       setTickets([res.data, ...tickets]);
       setCreateOpen(false);
-      setForm({ assetId: '', issueDescription: '', priority: 'MEDIUM' });
+      setForm({ assetId: '', issueDescription: '', priority: 'MEDIUM', submitError: '' });
     }).catch(err => {
       console.error('Create ticket failed', err);
-      setError('Failed to create ticket');
+      const msg = err?.response?.data?.message || err?.message || 'Failed to submit ticket. Please try again.';
+      setForm(f => ({ ...f, submitError: msg }));
     });
   };
 
@@ -152,6 +154,11 @@ export default function MaintenancePage() {
                   </SelectContent>
                 </Select>
               </div>
+              {form.submitError && (
+                <div className="bg-destructive/10 text-destructive border border-destructive/20 rounded-lg p-3 text-sm">
+                  {form.submitError}
+                </div>
+              )}
               <Button onClick={handleCreate} className="w-full" disabled={!form.assetId || !form.issueDescription}>
                 Submit Ticket
               </Button>

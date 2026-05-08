@@ -65,7 +65,7 @@ public class AssetServiceTest {
     void createAsset_Success() {
         when(assetRepository.save(any(Asset.class))).thenReturn(testAsset);
 
-        AssetDTO result = assetService.createAsset(testRequestDTO);
+        AssetDTO result = assetService.createAsset(testRequestDTO, null);
 
         assertNotNull(result);
         assertEquals(testAsset.getName(), result.getName());
@@ -114,7 +114,7 @@ public class AssetServiceTest {
         Page<Asset> page = new PageImpl<>(List.of(testAsset));
         when(assetRepository.findAll(any(Specification.class), any(Pageable.class))).thenReturn(page);
 
-        Page<AssetDTO> result = assetService.getAllAssets(null, null, null, PageRequest.of(0, 10));
+        Page<AssetDTO> result = assetService.getAllAssets(null, null, null, null, PageRequest.of(0, 10));
 
         assertNotNull(result);
         assertEquals(1, result.getTotalElements());
