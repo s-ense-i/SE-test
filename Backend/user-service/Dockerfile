@@ -13,6 +13,7 @@ COPY auth-service/pom.xml auth-service/
 COPY asset-service/pom.xml asset-service/
 COPY user-service/pom.xml user-service/
 COPY report-service/pom.xml report-service/
+COPY notification-service/pom.xml notification-service/
 COPY maintenance-service/pom.xml maintenance-service/
 
 # Go offline for this specific module

@@ -29,12 +29,53 @@ export default function LoginPage() {
     }
 
     (async () => {
+      let authResponse;
       try {
-        const authResponse = isRegister
+        authResponse = isRegister
           ? await authService.register({ fullName: form.name, email: form.email, password: form.password, role: form.role })
           : await authService.login({ email: form.email, password: form.password });
+      } catch (err) {
+        console.error('Auth error', err);
+        let responseMessage = '';
+        if (typeof err === 'object' && err !== null && 'response' in err) {
+          const axiosErr = err as {
+            response?: {
+              status?: number;
+              statusText?: string;
+              data?: { message?: string; errors?: Record<string, string> } | string;
+            };
+            message?: string;
+          };
 
-        login({
+          const rawData = axiosErr.response?.data;
+          if (typeof rawData === 'string') {
+            try {
+              const parsed = JSON.parse(rawData) as { message?: string };
+              responseMessage = parsed.message || rawData;
+            } catch {
+              responseMessage = rawData;
+            }
+          } else {
+            responseMessage =
+              rawData?.message ||
+              Object.values(rawData?.errors || {}).join(', ');
+          }
+
+          if (!responseMessage && axiosErr.response?.status) {
+            responseMessage = `Request failed (${axiosErr.response.status}${axiosErr.response.statusText ? ` ${axiosErr.response.statusText}` : ''}).`;
+          }
+
+          if (!responseMessage && axiosErr.message) {
+            responseMessage = axiosErr.message;
+          }
+        }
+
+        setError(responseMessage || (err instanceof Error ? err.message : String(err)) || 'Authentication failed. Check the backend is running and the credentials are valid.');
+        return;
+      }
+
+      try {
+        const baseUser = {
           id: 0,
           name: form.name || form.email,
           email: form.email,
@@ -42,24 +83,29 @@ export default function LoginPage() {
           token: authResponse.data.accessToken,
           accessToken: authResponse.data.accessToken,
           refreshToken: authResponse.data.refreshToken,
-        });
+        };
 
-        const profileResponse = await userService.getMyProfile();
-        const profile = profileResponse.data;
+        login(baseUser);
 
-        login({
-          id: profile.id,
-          name: profile.name,
-          email: profile.email,
-          role: profile.role,
-          token: authResponse.data.accessToken,
-          accessToken: authResponse.data.accessToken,
-          refreshToken: authResponse.data.refreshToken,
-        });
+        try {
+          const profileResponse = await userService.getMyProfile();
+          const profile = profileResponse.data;
+
+          login({
+            ...baseUser,
+            id: profile.id,
+            name: profile.name,
+            email: profile.email,
+            role: profile.role,
+          });
+        } catch (profileErr) {
+          console.warn('Signed in, but profile lookup failed. Using basic account data.', profileErr);
+        }
+
         navigate('/dashboard');
       } catch (err) {
-        console.error('Auth error', err);
-        setError('Authentication failed. Check the backend is running and the credentials are valid.');
+        console.error('Post-auth flow error', err);
+        setError('Account created, but sign-in session setup failed. Please try signing in with your new account.');
       }
     })();
   };
